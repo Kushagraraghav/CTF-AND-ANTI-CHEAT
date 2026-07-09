@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Edit User</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<div class="navbar">
+    <a href="/superadmin">Superadmin</a>
+    <a href="/manage_users">Manage Users</a>
+    <a href="/manage_challenges">Manage Challenges</a>
+    <a href="/logout">Logout</a>
+</div>
+
+<div class="container">
+    <h2>Edit User</h2>
+
+    <div class="dashboard-card" style="max-width:700px;margin:auto;">
+        <form method="POST">
+            <label>First name</label>
+            <input type="text" name="first_name" value="{{ user[1] or '' }}">
+
+            <label>Last name</label>
+            <input type="text" name="last_name" value="{{ user[2] or '' }}">
+
+            <label>Email</label>
+            <input type="email" name="email" value="{{ user[3] or '' }}">
+
+            <label>Phone</label>
+            <input type="text" name="phone" value="{{ user[4] or '' }}">
+
+            <label>Username</label>
+            <input type="text" name="username" value="{{ user[5] or '' }}" required>
+
+            <label>Role</label>
+            <select name="role">
+                <option value="user" {% if user[6]=='user' %}selected{% endif %}>user</option>
+                <option value="moderator" {% if user[6]=='moderator' %}selected{% endif %}>moderator</option>
+                <option value="admin" {% if user[6]=='admin' %}selected{% endif %}>admin</option>
+                <option value="superadmin" {% if user[6]=='superadmin' %}selected{% endif %}>superadmin</option>
+            </select>
+
+            <label>New password (leave blank to keep)</label>
+            <input type="password" name="password" placeholder="••••••••">
+
+            <div style="display:flex; gap:12px; margin-top:12px;">
+                <button class="btn" type="submit">Save</button>
+                <a class="btn" href="/manage_users">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+</body>
+</html>

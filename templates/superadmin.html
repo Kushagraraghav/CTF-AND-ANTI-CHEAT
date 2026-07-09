@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Superadmin Control Panel</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<div class="navbar">
+    <a href="/superadmin"><i class="fas fa-crown"></i> Superadmin</a>
+    <a href="/manage_challenges"><i class="fas fa-tasks"></i> Manage Challenges</a>
+    <a href="/manage_users"><i class="fas fa-users"></i> Manage Users</a>
+    <a href="/dashboard"><i class="fas fa-shield-alt"></i> Security Dashboard</a>
+    <a href="/logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
+</div>
+
+<div class="container">
+
+<h2 style="text-align:center; margin-bottom:30px;">
+    <i class="fas fa-crown" style="color:#ffc107;"></i> Superadmin Control Panel
+</h2>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label"><i class="fas fa-users"></i> Total Users</div>
+        <div class="stat-value">{{ total_users }}</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label"><i class="fas fa-flag-checkered"></i> Total Challenges</div>
+        <div class="stat-value">{{ total_challenges }}</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label"><i class="fas fa-exclamation-triangle"></i> Total Alerts</div>
+        <div class="stat-value" style="background:linear-gradient(135deg,#dc3545,#c82333); background-clip:text; -webkit-background-clip:text; -webkit-text-fill-color:transparent;">
+            {{ total_alerts }}
+        </div>
+    </div>
+</div>
+
+<div style="display:flex; gap:15px; justify-content:center; flex-wrap:wrap; margin:30px 0;">
+    <a href="/manage_challenges" class="btn btn-success" style="min-width:220px; text-align:center;">
+        <i class="fas fa-edit"></i> Manage Challenges
+    </a>
+    <a href="/manage_users" class="btn btn-info" style="min-width:220px; text-align:center;">
+        <i class="fas fa-user-cog"></i> Manage Users
+    </a>
+    <a href="/dashboard" class="btn" style="background:#6f42c1; min-width:220px; text-align:center;">
+        <i class="fas fa-shield-alt"></i> Security Dashboard
+    </a>
+</div>
+
+<div class="dashboard-card" style="margin-top:20px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:15px; flex-wrap:wrap;">
+        <div>
+            <h2 style="margin:0 0 6px 0;"><i class="fas fa-robot"></i> AI Risk Analysis</h2>
+            <div style="color:#666; font-size:13px;">
+                {% if last_ai_run %}
+                    Last run: <strong>{{ last_ai_run[0] }}</strong> • Flagged users: <strong>{{ last_ai_run[5] }}</strong> • AI alerts: <strong>{{ last_ai_run[4] }}</strong>
+                {% else %}
+                    Not run yet. Click “Run AI Risk Analysis” to generate an AI report.
+                {% endif %}
+            </div>
+        </div>
+
+        <form method="POST" action="/run_ai_detection" style="margin:0;">
+            <input type="hidden" name="next" value="/superadmin">
+            <button class="btn" type="submit" style="background:#6f42c1; min-width:220px;">
+                <i class="fas fa-robot"></i> Run AI Risk Analysis
+            </button>
+        </form>
+    </div>
+
+    {% if ai_ran %}
+    <div class="alert-box safe" style="margin-top:15px;">
+        <div style="display:flex; align-items:center; gap:12px;">
+            <div style="font-size:26px; color:#28a745;">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <div>
+                <div style="font-weight:800;">AI analysis completed.</div>
+                <div style="color:#666; font-size:13px;">Report refreshed below.</div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="stats-grid" style="margin-top:18px;">
+        <div class="stat-card">
+            <div class="stat-label"><i class="fas fa-bell"></i> AI Alerts</div>
+            <div class="stat-value">{{ ai_alerts_total }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label"><i class="fas fa-user-secret"></i> Flagged Users</div>
+            <div class="stat-value">{{ ai_flagged_users }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label"><i class="fas fa-bolt"></i> Highest AI Risk</div>
+            <div class="stat-value">
+                {% if ai_top|length > 0 %}{{ ai_top[0][1] }}{% else %}0{% endif %}
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label"><i class="fas fa-clock"></i> Analyzed Users</div>
+            <div class="stat-value">
+                {% if last_ai_run %}{{ last_ai_run[1] }}{% else %}0{% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div style="margin-top:18px;">
+        <h3 style="margin:0 0 10px 0;"><i class="fas fa-list"></i> Top AI Flags</h3>
+        {% if ai_top|length > 0 %}
+        <div style="overflow-x:auto;">
+            <table class="dashboard-table">
+                <tr>
+                    <th><i class="fas fa-user"></i> User</th>
+                    <th><i class="fas fa-exclamation-triangle"></i> AI Risk Score</th>
+                    <th><i class="fas fa-hashtag"></i> Alert ID</th>
+                </tr>
+                {% for u in ai_top %}
+                <tr>
+                    <td><strong>{{ u[0] }}</strong></td>
+                    <td>
+                        {% if u[1] >= 50 %}
+                        <span style="background:#dc3545; color:white; padding:4px 10px; border-radius:12px; font-size:12px; font-weight:800;">{{ u[1] }}</span>
+                        {% elif u[1] >= 25 %}
+                        <span style="background:#ff9800; color:white; padding:4px 10px; border-radius:12px; font-size:12px; font-weight:800;">{{ u[1] }}</span>
+                        {% else %}
+                        <span style="background:#28a745; color:white; padding:4px 10px; border-radius:12px; font-size:12px; font-weight:800;">{{ u[1] }}</span>
+                        {% endif %}
+                    </td>
+                    <td><code style="background:#f4f6f8; padding:3px 8px; border-radius:6px;">{{ u[2] }}</code></td>
+                </tr>
+                {% endfor %}
+            </table>
+        </div>
+        {% else %}
+        <div style="text-align:center; padding:30px; color:#999;">
+            <i class="fas fa-check-circle" style="font-size:48px; margin-bottom:12px;"></i>
+            <div style="font-weight:700;">No AI suspicious users detected.</div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="dashboard-card" style="margin-top:30px;">
+    <h2><i class="fas fa-chart-bar"></i> Challenge Analytics</h2>
+    
+    {% if challenge_stats|length > 0 %}
+    <div style="overflow-x:auto;">
+        <table class="dashboard-table">
+            <tr>
+                <th><i class="fas fa-flag"></i> Challenge</th>
+                <th><i class="fas fa-keyboard"></i> Attempts</th>
+                <th><i class="fas fa-check-circle"></i> Solves</th>
+                <th><i class="fas fa-calculator"></i> Avg Attempts/Solve</th>
+                <th><i class="fas fa-clock"></i> Avg Time (sec)</th>
+                <th><i class="fas fa-exclamation-circle"></i> Fast Solves</th>
+            </tr>
+            {% for ch in challenge_stats %}
+            <tr>
+                <td><strong>{{ ch.name }}</strong></td>
+                <td>{{ ch.attempts }}</td>
+                <td>
+                    <span style="background:#28a745; color:white; padding:4px 10px; border-radius:12px; font-size:12px; font-weight:700;">
+                        {{ ch.solves }}
+                    </span>
+                </td>
+                <td>{{ ch.avg_attempts }}</td>
+                <td>{{ ch.avg_time }}</td>
+                <td>
+                    {% if ch.fast_solves > 0 %}
+                    <span style="background:#dc3545; color:white; padding:4px 10px; border-radius:12px; font-size:12px; font-weight:700;">
+                        <i class="fas fa-exclamation-triangle"></i> {{ ch.fast_solves }}
+                    </span>
+                    {% else %}
+                    <span style="color:#28a745;">✓ None</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+    
+    <!-- Challenge Solve Rate Chart -->
+    <div style="margin-top:30px;">
+        <h3><i class="fas fa-chart-line"></i> Solve Rate by Challenge</h3>
+        <canvas id="solveRateChart" style="max-height:300px;"></canvas>
+    </div>
+    {% else %}
+    <div style="text-align:center; padding:40px; color:#999;">
+        <i class="fas fa-chart-bar" style="font-size:64px; margin-bottom:20px;"></i>
+        <p>No challenge data available yet.</p>
+    </div>
+    {% endif %}
+</div>
+
+</div>
+
+{% if challenge_stats|length > 0 %}
+<script type="application/json" id="challenge-stats-data">{{ challenge_stats|tojson }}</script>
+{% endif %}
+
+<script>
+const challengeStatsScript = document.getElementById('challenge-stats-data');
+if (challengeStatsScript) {
+    const solveCtx = document.getElementById('solveRateChart');
+    if (solveCtx) {
+        const challengeStatsData = JSON.parse(challengeStatsScript.textContent);
+        new Chart(solveCtx, {
+            type: 'bar',
+            data: {
+                labels: challengeStatsData.map(function(s) { return s.name; }),
+                datasets: [{
+                    label: 'Solves',
+                    data: challengeStatsData.map(function(s) { return s.solves; }),
+                    backgroundColor: 'rgba(45, 137, 239, 0.8)',
+                    borderColor: 'rgba(45, 137, 239, 1)',
+                    borderWidth: 2
+                }, {
+                    label: 'Attempts',
+                    data: challengeStatsData.map(function(s) { return s.attempts; }),
+                    backgroundColor: 'rgba(255, 152, 0, 0.8)',
+                    borderColor: 'rgba(255, 152, 0, 1)',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                },
+                plugins: {
+                    legend: {
+                        position: 'top'
+                    }
+                }
+            }
+        });
+    }
+}
+</script>
+
+</body>
+</html>

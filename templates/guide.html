@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+
+{% block title %}Guide - How to Play{% endblock %}
+
+{% block content %}
+    {% block head %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    {% endblock %}
+
+<div class="guide-hero">
+    <h1><i class="fas fa-rocket"></i> Welcome to CTF!</h1>
+    <p class="subtitle">Your complete guide to getting started and dominating challenges 🚀</p>
+    
+    <div id="guideProgress">
+        <div class="progress-container">
+            <div class="progress-bar" id="progressBar" style="width: 0%"></div>
+        </div>
+        <div style="margin-top: 12px; font-size: 1.1em; font-weight: 600;">
+            Guide Progress: <span id="progressText">0/8</span> 
+            <span class="progress-badge" id="progressBadge">
+                <i class="fas fa-play"></i> Get Started
+            </span>
+        </div>
+    </div>
+    
+    <button class="btn btn-success" onclick="scrollToFirstStep()" style="margin-top: 20px;">
+        <i class="fas fa-play-circle"></i> Begin Journey
+    </button>
+</div>
+
+<div id="guideStepsContainer">
+    <!-- Guide cards will be populated by JavaScript -->
+</div>
+
+<div class="cta-buttons">
+    <a href="/challenges" class="btn btn-success">
+        <i class="fas fa-dumbbell"></i> Start Challenges
+    </a>
+    <a href="/leaderboard" class="btn btn-info">
+        <i class="fas fa-trophy"></i> View Leaderboard
+    </a>
+    <a href="/profile" class="btn">
+        <i class="fas fa-user"></i> My Profile
+    </a>
+</div>
+
+<style>
+    #firstStep { scroll-margin-top: 100px; }
+</style>
+
+<script>
+let guideSteps = [
+    {
+        id: 'register',
+        icon: 'fas fa-user-plus',
+        title: '1. Register / Login',
+        content: 'If you don\'t already have an account, click <a href="/register">Register</a> and fill in your details. Once registered, log in using your username and password.',
+        steps: ['Create account', 'Login successfully']
+    },
+    {
+        id: 'navigate',
+        icon: 'fas fa-compass',
+        title: '2. Navigate to Challenges',
+        content: 'Once logged in, click the "Challenges" link in the navigation bar. You\'ll see a list of problems sorted by category and difficulty.',
+        steps: ['Find Challenges page']
+    },
+    {
+        id: 'solve',
+        icon: 'fas fa-puzzle-piece',
+        title: '3. Select and Solve',
+        content: '<ul><li>Click a challenge title to view the description and any attached files.</li><li>When you think you have the solution, submit the flag via the form on the challenge page.</li><li>If the flag is correct, you\'ll earn points immediately and the challenge will be marked as solved.</li></ul>',
+        steps: ['Read challenge', 'Submit correct flag', 'Earn points']
+    },
+    {
+        id: 'hints',
+        icon: 'fas fa-lightbulb',
+        title: '4. Use Hints Wisely',
+        content: 'Some challenges offer hints. Using a hint will deduct a small number of points from your eventual score for that problem. Hints are unlocked in stages; try to solve the challenge yourself first!',
+        steps: ['Use hints only when stuck']
+    },
+    {
+        id: 'track',
+        icon: 'fas fa-chart-line',
+        title: '5. Track Your Progress',
+        content: 'Visit the "Overview" page from the navbar to see your current rank, score, solved challenges count, and recent activity. The leaderboard shows how you compare to other players.',
+        steps: ['Check Overview', 'View Leaderboard']
+    },
+    {
+        id: 'achievements',
+        icon: 'fas fa-medal',
+        title: '6. Earn Achievements',
+        content: 'Complete special tasks and earn achievements that appear on your profile. Check the "Profile" page to view them.',
+        steps: ['Complete challenges', 'Check Profile page']
+    },
+    {
+        id: 'fairplay',
+        icon: 'fas fa-handshake',
+        title: '7. Play Fair',
+        content: 'Cheating is discouraged and may trigger alerts. Our platform includes features to detect suspicious activity; please respect the challenge rules.',
+        steps: ['Follow rules', 'No cheating']
+    },
+    {
+        id: 'help',
+        icon: 'fas fa-life-ring',
+        title: '8. Need Help?',
+        content: 'Contact an admin or moderator if you have questions or encounter issues. Use the "Admin" link if you are a staff member.',
+        steps: ['Contact support if needed']
+    }
+];
+
+function initGuide() {
+    const container = document.getElementById('guideStepsContainer');
+    guideSteps.forEach((step, index) => {
+        const card = document.createElement('div');
+        card.className = 'guide-card';
+        card.id = step.id;
+        if (index === 0) card.id += ' firstStep';
+        card.innerHTML = `
+            <div class="guide-card-icon">
+                <i class="${step.icon}"></i>
+            </div>
+            <div style="overflow: hidden;">
+                <h2 style="margin-top: 0; display: flex; align-items: center; gap: 12px;">
+                    <span style="background: linear-gradient(135deg, var(--primary), var(--secondary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-size: 1.3em;">${step.title}</span>
+                </h2>
+                <div style="clear: both;"></div>
+                <p>${step.content}</p>
+                <div class="guide-steps">
+                    ${step.steps.map(s => `
+                        <div class="step-item" onclick="toggleStep(this)">
+                            <input type="checkbox" id="${step.id}_${s.replace(/\\s+/g,'_').toLowerCase()}" onchange="updateProgress()">
+                            <label for="${step.id}_${s.replace(/\\s+/g,'_').toLowerCase()}">${s}</label>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+        container.appendChild(card);
+    });
+    loadProgress();
+    updateProgress();
+}
+
+function toggleStep(item) {
+    const checkbox = item.querySelector('input[type="checkbox"]');
+    checkbox.checked = !checkbox.checked;
+    updateProgress();
+}
+
+function updateProgress() {
+    const checkboxes = document.querySelectorAll('input[type="checkbox"]');
+    const checked = Array.from(checkboxes).filter(cb => cb.checked).length;
+    const total = checkboxes.length;
+    const percent = (checked / total) * 100;
+    
+    document.getElementById('progressBar').style.width = percent + '%';
+    document.getElementById('progressText').textContent = checked + '/' + total;
+    
+    const firstCard = document.querySelector('.guide-card');
+    if (checked === 0) {
+        document.getElementById('progressBadge').innerHTML = '<i class="fas fa-play"></i> Get Started';
+    } else if (checked === total) {
+        document.getElementById('progressBadge').innerHTML = '<i class="fas fa-check-circle"></i> Guide Complete!';
+        firstCard?.classList.add('complete');
+    } else {
+        document.getElementById('progressBadge').innerHTML = `<i class="fas fa-fire"></i> ${checked}/${total}`;
+    }
+    
+    // Mark cards complete if all steps done
+    guideSteps.forEach((step, index) => {
+        const card = document.getElementById(step.id);
+        const stepCheckboxes = card.querySelectorAll('input[type="checkbox"]');
+        const stepChecked = Array.from(stepCheckboxes).every(cb => cb.checked);
+        if (stepChecked) {
+            card.classList.add('complete');
+        } else {
+            card.classList.remove('complete');
+        }
+    });
+    
+    saveProgress();
+}
+
+function saveProgress() {
+    const progress = {};
+    document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+        progress[cb.id] = cb.checked;
+    });
+    localStorage.setItem('ctfGuideProgress', JSON.stringify(progress));
+}
+
+function loadProgress() {
+    const saved = localStorage.getItem('ctfGuideProgress');
+    if (saved) {
+        const progress = JSON.parse(saved);
+        document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+            if (progress[cb.id]) cb.checked = true;
+        });
+    }
+}
+
+function scrollToFirstStep() {
+    document.querySelector('#register')?.scrollIntoView({ behavior: 'smooth' });
+}
+
+document.addEventListener('DOMContentLoaded', initGuide);
+</script>
+{% endblock %}

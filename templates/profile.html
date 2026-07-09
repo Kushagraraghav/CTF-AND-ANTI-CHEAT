@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My Profile</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="/static/achievements.js"></script>
+</head>
+<body>
+
+<div class="navbar">
+    {% if session['role'] != 'superadmin' %}
+    <a href="/overview"><i class="fas fa-home"></i> Overview</a>
+    <a href="/challenges"><i class="fas fa-tasks"></i> Challenges</a>
+    {% endif %}
+    <a href="/leaderboard"><i class="fas fa-trophy"></i> Leaderboard</a>
+    {% if session['role'] in ['moderator','admin'] %}
+    <a href="/dashboard"><i class="fas fa-shield-alt"></i> Admin</a>
+    {% endif %}
+    {% if session['role'] == 'superadmin' %}
+    <a href="/superadmin"><i class="fas fa-crown"></i> Superadmin</a>
+    {% endif %}
+    {% if session['role'] != 'superadmin' %}
+    <a href="/profile"><i class="fas fa-user"></i> Profile</a>
+    {% endif %}
+    <a href="/logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
+    <button onclick="toggleDark()">🌙</button>
+</div>
+
+<div class="container">
+
+<h2 style="text-align:center; margin-bottom:25px;">
+    <i class="fas fa-user-circle"></i> My Profile
+</h2>
+
+<div style="display:flex; flex-wrap:wrap; gap:20px; justify-content:center;">
+
+    <!-- LEFT: MAIN CARD -->
+    <div class="dashboard-card" style="flex:1 1 320px; max-width:420px; text-align:center; position:relative; overflow:visible;">
+        
+        <!-- Decorative gradient background -->
+        <div style="position:absolute; top:0; left:0; right:0; height:80px; background:linear-gradient(135deg,#2d89ef,#6f42c1); border-radius:16px 16px 0 0;"></div>
+
+        <!-- Avatar Circle -->
+        <div id="avatar-container" style="
+            width:120px;
+            height:120px;
+            border-radius:50%;
+            background:linear-gradient(135deg,#2d89ef,#6f42c1);
+            margin:auto;
+            margin-top:20px;
+            margin-bottom:15px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            font-size:48px;
+            font-weight:bold;
+            color:#fff;
+            border:5px solid white;
+            box-shadow:0 4px 15px rgba(0,0,0,0.2);
+            position:relative;
+            z-index:1;
+            overflow:hidden;
+            background-size:cover;
+            background-position:center;">
+            {% if avatar_path %}
+            <img src="{{ avatar_path }}" style="width:100%; height:100%; object-fit:cover;" alt="Avatar">
+            {% else %}
+            {{ full_name[0] }}
+            {% endif %}
+        </div>
+        <input type="file" id="avatar-input" accept="image/*" style="display:none;" onchange="uploadAvatar()">
+        <button onclick="document.getElementById('avatar-input').click()" style="margin-top:10px; padding:8px 16px; background:#6f42c1; color:white; border:none; border-radius:8px; cursor:pointer;">
+            <i class="fas fa-camera"></i> Change Avatar
+        </button>
+
+        <!-- Name -->
+        <h2 style="margin-bottom:5px; margin-top:20px;">{{ full_name }}</h2>
+
+        <!-- Rank Highlight -->
+        <div style="margin:15px 0;">
+            <span class="rank-badge {% if rank == 1 %}gold{% elif rank == 2 %}silver{% elif rank == 3 %}bronze{% else %}other{% endif %}" style="width:50px; height:50px; font-size:20px;">
+                {{ rank }}
+            </span>
+            <h3 style="color:orange; margin:10px 0 0 0; display:inline-block; margin-left:10px;">
+                <i class="fas fa-trophy"></i> Rank #{{ rank }}
+            </h3>
+        </div>
+
+        <!-- Score Badge -->
+        <div style="margin-top:20px; padding:15px; background:linear-gradient(135deg,#f8f9fa,#e9ecef); border-radius:12px;">
+            <div style="font-size:12px; text-transform:uppercase; color:#666; letter-spacing:1px; margin-bottom:8px;">
+                Total Score
+            </div>
+            <div style="font-size:36px; font-weight:700; background:linear-gradient(135deg,#2d89ef,#6f42c1); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;">
+                {{ total_score }} pts
+            </div>
+        </div>
+
+        <!-- Quick summary line -->
+        <p style="margin-top:20px; color:#666; padding:0 20px;">
+            <i class="fas fa-check-circle" style="color:#28a745;"></i> You have solved <b>{{ solved }}</b> challenge{% if solved != 1 %}s{% endif %} so far.
+        </p>
+    </div>
+
+    <!-- RIGHT: STATS GRID -->
+    <div class="dashboard-card" style="flex:1 1 320px; max-width:480px;">
+        <h3 style="margin-top:0; margin-bottom:20px;">
+            <i class="fas fa-chart-line"></i> Performance Overview
+        </h3>
+
+        <div class="stats-grid" style="grid-template-columns:repeat(2,1fr);">
+            <div class="stat-card" style="margin:0;">
+                <div class="stat-label">
+                    <i class="fas fa-flag-checkered"></i> Challenges Solved
+                </div>
+                <div class="stat-value">{{ solved }}</div>
+            </div>
+
+            <div class="stat-card" style="margin:0;">
+                <div class="stat-label">
+                    <i class="fas fa-lightbulb"></i> Hints Used
+                </div>
+                <div class="stat-value">{{ hints_used }}</div>
+                <div style="font-size:12px; color:#d9534f; margin-top:5px;">
+                    <i class="fas fa-minus-circle"></i> −{{ hints_penalty }} pts
+                </div>
+            </div>
+
+            <div class="stat-card" style="margin:0;">
+                <div class="stat-label">
+                    <i class="fas fa-star"></i> Net Score
+                </div>
+                <div class="stat-value">{{ total_score }} pts</div>
+            </div>
+
+            <div class="stat-card" style="margin:0;">
+                <div class="stat-label">
+                    <i class="fas fa-info-circle"></i> Status
+                </div>
+                <div style="font-size:16px; font-weight:600; margin-top:10px;">
+                    {% if total_score > 100 %}
+                        <span style="color:#28a745;"><i class="fas fa-fire"></i> Elite Competitor</span>
+                    {% elif total_score > 50 %}
+                        <span style="color:#2d89ef;"><i class="fas fa-star"></i> Active Competitor</span>
+                    {% elif total_score > 0 %}
+                        <span style="color:#ff9800;"><i class="fas fa-rocket"></i> Rising Star</span>
+                    {% else %}
+                        <span style="color:#999;"><i class="fas fa-seedling"></i> Getting Started</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ACHIEVEMENTS SECTION -->
+    <div class="dashboard-card" style="margin-top:20px; width:100%;">
+        <h3 style="margin-top:0; margin-bottom:20px;">
+            <i class="fas fa-trophy"></i> Achievements
+        </h3>
+        <div id="achievements-container" style="display:flex; flex-wrap:wrap; gap:15px;">
+            {% if achievements %}
+            {% for achievement in achievements %}
+            <div class="achievement-badge" style="display:flex; align-items:center; gap:12px; padding:12px 18px; background:linear-gradient(135deg,#ffd700,#ffed4e); border-radius:12px; box-shadow:0 2px 8px rgba(255,215,0,0.3);">
+                <i class="fas fa-trophy" style="font-size:24px; color:#333;"></i>
+                <div>
+                    <strong style="display:block; color:#333;">{{ achievement[1] }}</strong>
+                    <small style="color:#666;">{{ achievement[2] }}</small>
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <p style="color:#999; text-align:center; width:100%; padding:20px;">
+                <i class="fas fa-trophy" style="font-size:48px; margin-bottom:10px; display:block;"></i>
+                No achievements yet. Solve challenges to unlock achievements!
+            </p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- RECENT ACTIVITY -->
+    {% if recent_activity %}
+    <div class="dashboard-card" style="margin-top:20px; width:100%;">
+        <h3 style="margin-top:0; margin-bottom:20px;">
+            <i class="fas fa-history"></i> Recent Activity
+        </h3>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+            {% for activity in recent_activity %}
+            <div style="padding:12px; background:#f8f9fa; border-radius:8px; border-left:4px solid #2d89ef;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <strong>{{ activity[1] }}</strong>
+                        <div style="font-size:12px; color:#666; margin-top:4px;">{{ activity[2] }}</div>
+                    </div>
+                    <span style="font-size:12px; color:#999;">{{ activity[0] }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+
+</div>
+
+<script>
+function toggleDark() {
+    document.body.classList.toggle("dark");
+}
+
+function uploadAvatar() {
+    const fileInput = document.getElementById('avatar-input');
+    const file = fileInput.files[0];
+    if (!file) return;
+    
+    const formData = new FormData();
+    formData.append('avatar', file);
+    
+    fetch('/api/upload_avatar', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'ok' && data.avatar_path) {
+            const avatarContainer = document.getElementById('avatar-container');
+            avatarContainer.innerHTML = `<img src="${data.avatar_path}" style="width:100%; height:100%; object-fit:cover;" alt="Avatar">`;
+            alert('Avatar updated successfully!');
+        } else {
+            alert('Failed to upload avatar: ' + (data.error || 'Unknown error'));
+        }
+    })
+    .catch(err => {
+        console.error('Avatar upload failed:', err);
+        alert('Failed to upload avatar');
+    });
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,55 @@
+{
+  "best_name": "HistGB",
+  "best_score": 0.9968888631480333,
+  "results": {
+    "RandomForest": {
+      "best_score": 0.9940125462371948,
+      "best_params": "{'clf__max_depth': 17, 'clf__min_samples_leaf': 1, 'clf__min_samples_split': 8, 'clf__n_estimators': 58}"
+    },
+    "HistGB": {
+      "best_score": 0.9968888631480333,
+      "best_params": "{'clf__learning_rate': 0.18031009834599745, 'clf__max_depth': 20, 'clf__max_iter': 267, 'clf__min_samples_leaf': 12}"
+    }
+  },
+  "numeric_columns": [
+    "face_present",
+    "no_of_face",
+    "face_x",
+    "face_y",
+    "face_w",
+    "face_h",
+    "left_eye_x",
+    "left_eye_y",
+    "right_eye_x",
+    "right_eye_y",
+    "nose_tip_x",
+    "nose_tip_y",
+    "mouth_x",
+    "mouth_y",
+    "face_conf",
+    "hand_count",
+    "left_hand_x",
+    "left_hand_y",
+    "right_hand_x",
+    "right_hand_y",
+    "hand_obj_interaction",
+    "head_pitch",
+    "head_yaw",
+    "head_roll",
+    "phone_present",
+    "phone_loc_x",
+    "phone_loc_y",
+    "phone_conf",
+    "gaze_on_script",
+    "gazePoint_x",
+    "gazePoint_y",
+    "pupil_left_x",
+    "pupil_left_y",
+    "pupil_right_x",
+    "pupil_right_y"
+  ],
+  "categorical_columns": [
+    "head_pose",
+    "gaze_direction"
+  ]
+}

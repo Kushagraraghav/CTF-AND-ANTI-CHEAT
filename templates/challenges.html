@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+
+{% block title %}Challenges - CTF{% endblock %}
+
+{% block content %}
+<h2 style="text-align:center;">Available Challenges</h2>
+
+<div class="top-info" style="text-align:center; margin-bottom:18px;">
+  <div style="display:flex; gap:12px; justify-content:center; align-items:center; flex-wrap:wrap;">
+    <div>⏳ Time Left: <span class="pill"><span id="timer">15:00</span></span></div>
+    <div id="cameraBlock" style="display:flex; gap:12px; align-items:center;">
+      <video id="eyeVideo" width="160" height="120" style="border:2px solid var(--border); border-radius:6px; display:none;"></video>
+      <canvas id="eyeCanvas" width="160" height="120" style="display:none;"></canvas>
+      <div id="cameraStatus" style="font-size:12px; color:var(--text-light);">🎥 Camera initializing...</div>
+    </div>
+  </div>
+
+  <div style="margin-top:8px; font-weight:600;">⚠ Warnings: <span id="warnCount" style="color:var(--danger);">0</span>/3</div>
+  <div style="margin-top:6px; color:var(--danger); font-weight:700;">⚠ Exam Mode Active: Click a question to enter fullscreen.</div>
+</div>
+
+<div style="text-align:center; margin-bottom:12px;">
+  <input id="searchInput" class="search-bar" placeholder="Search challenges or descriptions...">
+</div>
+
+<p>{{ result }}</p>
+
+<div class="challenges-grid" id="challengesGrid">
+{% for ch in challenges %}
+  <div class="challenge-box" data-title="{{ ch[1]|lower }}" data-desc="{{ ch[2]|lower }}">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h3 style="margin:0;">{{ ch[1] }}</h3>
+      {% if ch[3].lower() == 'easy' %}
+        <span class="difficulty easy">Easy</span>
+      {% elif ch[3].lower() == 'medium' %}
+        <span class="difficulty medium">Medium</span>
+      {% elif ch[3].lower() == 'hard' %}
+        <span class="difficulty hard">Hard</span>
+      {% else %}
+        <span class="difficulty">{{ ch[3] }}</span>
+      {% endif %}
+    </div>
+
+    <p>{{ ch[2] }}</p>
+    <p style="margin-top:10px;"><b>Points:</b> <span style="color:var(--primary); font-weight:bold;">{{ ch[5] }} pts</span></p>
+
+    <form method="post">
+      <input type="hidden" name="challenge_id" value="{{ ch[0] }}" id="challenge_id_{{ ch[0] }}">
+      <label style="display:block; margin-top:12px; font-weight:600;">Enter Flag:</label>
+      <input class="flag-input" type="text" name="flag" onpaste="return false;" autocomplete="off" onkeydown="trackKeystroke({{ ch[0] }})">
+      <button type="submit">Submit Flag</button>
+    </form>
+  </div>
+{% endfor %}
+</div>
+
+<div id="blockedScreen" style="display:none; text-align:center; padding:100px;">
+    <h1 style="color:var(--danger);">Session Blocked</h1>
+    <p>Multiple violations detected. Exam terminated.</p>
+</div>
+
+<div id="timeOverScreen" style="display:none; text-align:center; padding:100px;">
+    <h1 style="color:var(--danger);">Time Over</h1>
+    <p>Your exam session has ended.</p>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Preserve original JS behavior while keeping code modular.
+let warnings = 0;
+const MAX_WARN = 3;
+let lastActivity = Date.now();
+let totalTime = 900; // 15 minutes in seconds
+let timerElement = document.getElementById("timer");
+let timerInterval = null;
+let cameraStream = null;
+
+function logViolation(type) {
+    fetch("/log_violation", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({type: type}) });
+}
+
+function giveWarning(reason) {
+    warnings++;
+    document.getElementById("warnCount").innerText = warnings;
+    if (reason.includes("Tab")) totalTime -= 5;
+    else if (reason.includes("ESC") || reason.includes("fullscreen")) totalTime -= 3;
+    else if (reason.includes("idle")) totalTime -= 2;
+    if (totalTime < 0) totalTime = 0;
+    alert(`Warning ${warnings}/3: ${reason}`);
+    logViolation(reason);
+    if (warnings >= MAX_WARN) {
+        document.querySelector('.container').style.display = "none";
+        document.getElementById("blockedScreen").style.display = "block";
+    }
+}
+
+document.addEventListener("visibilitychange", function() { if (document.hidden) giveWarning("Tab switch detected"); });
+document.addEventListener("mousemove", () => lastActivity = Date.now());
+document.addEventListener("keydown", () => lastActivity = Date.now());
+setInterval(() => { if (Date.now() - lastActivity > 60000) { giveWarning("User idle for too long"); lastActivity = Date.now(); } }, 10000);
+document.addEventListener("contextmenu", e => e.preventDefault());
+
+function formatTime(seconds) { const mins = Math.floor(seconds / 60); const secs = seconds % 60; return `${mins}:${secs < 10 ? '0' : ''}${secs}`; }
+function updateTimer() { totalTime--; if (timerElement) timerElement.innerText = formatTime(totalTime); if (totalTime <= 0) { clearInterval(timerInterval); document.querySelector('.container').style.display = "none"; document.getElementById("timeOverScreen").style.display = "block"; } }
+timerInterval = setInterval(updateTimer, 1000);
+
+// Keystroke logging (keeps existing endpoints)
+let keyTimes = [];
+let backspaceCount = 0;
+let pasteCount = 0;
+
+function trackKeystroke(challengeId) { /* set context if needed */ }
+
+document.querySelectorAll(".flag-input").forEach(input => {
+    input.addEventListener("keydown", function(e) {
+        let currentTime = Date.now(); keyTimes.push(currentTime);
+        if (e.key === "Backspace") backspaceCount++;
+        if (keyTimes.length > 5) { let diff = keyTimes[keyTimes.length - 1] - keyTimes[keyTimes.length - 5]; if (diff < 500) giveWarning("Unnatural fast typing detected"); }
+        if (keyTimes.length % 10 === 0) sendKeystrokeData();
+    });
+    input.addEventListener("paste", function() { pasteCount++; giveWarning("Paste attempt detected"); sendKeystrokeData(); });
+});
+
+function sendKeystrokeData() {
+    let form = document.querySelector('input[name="challenge_id"]');
+    let challengeId = form ? parseInt(form.value) : null;
+    fetch("/log_keystroke", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ challenge_id: challengeId, backspaces: backspaceCount, pastes: pasteCount, totalKeys: keyTimes.length }) }).catch(()=>{});
+}
+window.addEventListener("beforeunload", sendKeystrokeData);
+setInterval(sendKeystrokeData, 30000);
+
+// Camera init (keeps existing behavior)
+async function initializeCamera() {
+    const videoElement = document.getElementById("eyeVideo");
+    const cameraStatus = document.getElementById("cameraStatus");
+    if (!videoElement) return;
+    try {
+        const constraints = { video: { width: 160, height: 120 }, audio: false };
+        cameraStream = await navigator.mediaDevices.getUserMedia(constraints);
+        videoElement.srcObject = cameraStream; videoElement.play();
+        videoElement.onloadedmetadata = function() { cameraStatus.innerText = "✓ Camera Active"; cameraStatus.style.color = "green"; startEyeTracking(); };
+    } catch (error) { cameraStatus.innerText = "❌ Camera error"; cameraStatus.style.color = "red"; }
+}
+function startEyeTracking() {
+    const videoElement = document.getElementById("eyeVideo"); const canvas = document.getElementById("eyeCanvas"); if (!canvas) return; const ctx = canvas.getContext("2d"); setInterval(()=>{ if (videoElement && videoElement.readyState === videoElement.HAVE_ENOUGH_DATA) { ctx.drawImage(videoElement,0,0,canvas.width,canvas.height); const imageData = canvas.toDataURL("image/jpeg"); fetch("/analyze_frame",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({image:imageData})}).catch(()=>{}); } },2000);
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initializeCamera); else initializeCamera();
+
+// Fullscreen behavior
+document.querySelectorAll(".challenge-box").forEach(box => {
+    box.addEventListener("click", function() {
+        if (!document.fullscreenElement) { document.documentElement.requestFullscreen(); document.getElementById("navbar").style.display = "none"; }
+    });
+});
+document.addEventListener("fullscreenchange", function() { if (!document.fullscreenElement) { document.getElementById("navbar").style.display = "block"; giveWarning("Exited fullscreen / ESC pressed"); } });
+
+// Simple search filter (client-side)
+document.getElementById('searchInput')?.addEventListener('input', function(e) {
+    const q = e.target.value.trim().toLowerCase();
+    document.querySelectorAll('.challenge-box').forEach(box => {
+        const t = box.dataset.title || '';
+        const d = box.dataset.desc || '';
+        box.style.display = (t.includes(q) || d.includes(q)) ? '' : 'none';
+    });
+});
+
+</script>
+{% endblock %}

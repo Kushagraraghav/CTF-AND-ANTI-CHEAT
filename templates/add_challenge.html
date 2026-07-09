@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Add Challenge</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<div class="navbar">
+    <a href="/superadmin">Superadmin</a>
+    <a href="/manage_challenges">Manage Challenges</a>
+    <a href="/logout">Logout</a>
+</div>
+
+<div class="container">
+    <h2>Add Challenge</h2>
+
+    <div class="dashboard-card" style="max-width:800px;margin:auto;">
+        <form method="POST">
+            <label>Name</label>
+            <input type="text" name="name" required>
+
+            <label>Description</label>
+            <textarea name="description" rows="5" required></textarea>
+
+            <label>Difficulty</label>
+            <select name="difficulty">
+                <option value="Easy">Easy</option>
+                <option value="Medium">Medium</option>
+                <option value="Hard">Hard</option>
+            </select>
+
+            <label>Flag</label>
+            <input type="text" name="flag" required>
+
+            <label>Points</label>
+            <input type="number" name="points" min="0" value="0" required>
+
+            <label>Hint (optional)</label>
+            <textarea name="hint_text" rows="3" placeholder="Short hint shown to users"></textarea>
+
+            <label>Hint Cost (points to deduct when used)</label>
+            <input type="number" name="hint_cost" min="0" value="0">
+
+            <label>Categories (select multiple)</label>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;">
+                <label style="display:flex; align-items:center; gap:6px; padding:8px 12px; background:#f0f0f0; border-radius:6px; cursor:pointer;">
+                    <input type="checkbox" name="categories" value="Web"> Web
+                </label>
+                <label style="display:flex; align-items:center; gap:6px; padding:8px 12px; background:#f0f0f0; border-radius:6px; cursor:pointer;">
+                    <input type="checkbox" name="categories" value="Crypto"> Crypto
+                </label>
+                <label style="display:flex; align-items:center; gap:6px; padding:8px 12px; background:#f0f0f0; border-radius:6px; cursor:pointer;">
+                    <input type="checkbox" name="categories" value="Forensics"> Forensics
+                </label>
+                <label style="display:flex; align-items:center; gap:6px; padding:8px 12px; background:#f0f0f0; border-radius:6px; cursor:pointer;">
+                    <input type="checkbox" name="categories" value="Reverse"> Reverse
+                </label>
+                <label style="display:flex; align-items:center; gap:6px; padding:8px 12px; background:#f0f0f0; border-radius:6px; cursor:pointer;">
+                    <input type="checkbox" name="categories" value="Pwn"> Pwn
+                </label>
+                <label style="display:flex; align-items:center; gap:6px; padding:8px 12px; background:#f0f0f0; border-radius:6px; cursor:pointer;">
+                    <input type="checkbox" name="categories" value="Misc"> Misc
+                </label>
+            </div>
+            <input type="text" name="categories" placeholder="Or enter custom category" style="margin-top:8px;">
+
+            <div style="display:flex; gap:12px; margin-top:12px;">
+                <button class="btn" type="submit">Create</button>
+                <a class="btn" href="/manage_challenges">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+</body>
+</html>

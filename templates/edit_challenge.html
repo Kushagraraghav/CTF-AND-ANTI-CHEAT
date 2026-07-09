@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Edit Challenge</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<div class="navbar">
+    <a href="/superadmin">Superadmin</a>
+    <a href="/manage_challenges">Manage Challenges</a>
+    <a href="/manage_users">Manage Users</a>
+    <a href="/logout">Logout</a>
+</div>
+
+<div class="container">
+    <h2>Edit Challenge</h2>
+
+    <div class="dashboard-card" style="max-width:900px;margin:auto;">
+        <form method="POST">
+            <label>Name</label>
+            <input type="text" name="name" value="{{ challenge[1] or '' }}" required>
+
+            <label>Description</label>
+            <textarea name="description" rows="6" required>{{ challenge[2] or '' }}</textarea>
+
+            <label>Difficulty</label>
+            <input type="text" name="difficulty" value="{{ challenge[3] or '' }}" required>
+
+            <label>Flag</label>
+            <input type="text" name="flag" value="{{ challenge[4] or '' }}" required>
+
+            <label>Points</label>
+            <input type="number" name="points" min="0" value="{{ challenge[5] }}" required>
+
+            <label>Hint (optional)</label>
+            <textarea name="hint_text" rows="3" placeholder="Short hint shown to users">{% if hint %}{{ hint[0] }}{% endif %}</textarea>
+
+            <label>Hint Cost (points to deduct when used)</label>
+            <input type="number" name="hint_cost" min="0" value="{% if hint %}{{ hint[1] }}{% else %}0{% endif %}">
+
+            <label>Categories (select multiple)</label>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;">
+                {% set categories_list = ['Web', 'Crypto', 'Forensics', 'Reverse', 'Pwn', 'Misc'] %}
+                {% for cat in categories_list %}
+                <label style="display:flex; align-items:center; gap:6px; padding:8px 12px; background:#f0f0f0; border-radius:6px; cursor:pointer;">
+                    <input type="checkbox" name="categories" value="{{ cat }}" {% if cat in (existing_categories or []) %}checked{% endif %}> {{ cat }}
+                </label>
+                {% endfor %}
+            </div>
+            <input type="text" name="categories" placeholder="Or enter custom category" style="margin-top:8px;">
+
+            <div style="display:flex; gap:12px; margin-top:12px;">
+                <button class="btn" type="submit">Save</button>
+                <a class="btn" href="/manage_challenges">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+</body>
+</html>

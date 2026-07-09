@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Security Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<div class="navbar">
+    {% if session['role'] != 'superadmin' %}
+    <a href="/challenges"><i class="fas fa-tasks"></i> Challenges</a>
+    {% endif %}
+    <a href="/leaderboard"><i class="fas fa-trophy"></i> Leaderboard</a>
+    <a href="/dashboard"><i class="fas fa-shield-alt"></i> Admin</a>
+    {% if session['role'] == 'superadmin' %}
+    <a href="/superadmin"><i class="fas fa-crown"></i> Superadmin</a>
+    {% endif %}
+    {% if session['role'] != 'superadmin' %}
+    <a href="/profile"><i class="fas fa-user"></i> Profile</a>
+    {% endif %}
+    <a href="/logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
+    <button onclick="toggleDark()" style="float:right;">🌙</button>
+</div>
+
+<div class="container">
+
+    <h1 style="text-align:center; margin-bottom:10px;">
+        <i class="fas fa-shield-alt" style="color:#2d89ef;"></i> Security Operations Dashboard
+    </h1>
+    <p style="text-align:center; color:#666; margin-bottom:30px;">
+        Real-time monitoring of user behavior & suspicious activities
+    </p>
+
+    <!-- STATS OVERVIEW -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-label">Total Users</div>
+            <div class="stat-value">{{ analytics|length }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Total Alerts</div>
+            <div class="stat-value" style="background:linear-gradient(135deg,#dc3545,#c82333); background-clip:text; -webkit-background-clip:text; -webkit-text-fill-color:transparent;">
+                {{ alerts|length }}
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">High Risk Users</div>
+            <div class="stat-value" style="background:linear-gradient(135deg,#ff9800,#ff6f00); background-clip:text; -webkit-background-clip:text; -webkit-text-fill-color:transparent;">
+                {{ analytics|selectattr('5', 'gt', 50)|list|length }}
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Avg Suspicion</div>
+            <div class="stat-value">
+                {% if analytics|length > 0 %}
+                {{ ((analytics|sum(attribute='5') / analytics|length)|round) }}
+                {% else %}
+                0
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- ANALYTICS TABLE -->
+    <div class="dashboard-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:10px;">
+            <h2 style="margin:0;"><i class="fas fa-chart-line"></i> User Risk Analytics</h2>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <form method="POST" action="/run_ai_detection" style="margin:0;">
+                    <input type="hidden" name="next" value="/dashboard">
+                    <button class="btn" type="submit" style="background:#6f42c1;">
+                        <i class="fas fa-robot"></i> Run AI Risk Analysis
+                    </button>
+                </form>
+                <a href="/export/analytics" class="btn" style="background:#28a745;">
+                    <i class="fas fa-download"></i> Export Analytics
+                </a>
+                <a href="/export/leaderboard" class="btn" style="background:#17a2b8;">
+                    <i class="fas fa-file-csv"></i> Export Leaderboard
+                </a>
+            </div>
+        </div>
+
+        <div style="overflow-x:auto;">
+            <table class="dashboard-table">
+                <tr>
+                    <th><i class="fas fa-user"></i> Username</th>
+                    <th><i class="fas fa-network-wired"></i> IP Address</th>
+                    <th><i class="fas fa-exclamation-triangle"></i> Alerts</th>
+                    <th><i class="fas fa-keyboard"></i> Attempts</th>
+                    <th><i class="fas fa-typing"></i> Keystrokes</th>
+                    <th><i class="fas fa-shield-alt"></i> Suspicion Score</th>
+                    <th><i class="fas fa-info-circle"></i> Last Issue</th>
+                </tr>
+
+                {% for row in analytics %}
+                <tr>
+                    <td><strong>{{ row[0] }}</strong></td>
+                    <td><code style="background:#f4f6f8; padding:4px 8px; border-radius:4px;">{{ row[1] }}</code></td>
+                    <td>
+                        {% set alert_color = '#dc3545' if row[2] > 5 else '#ff9800' if row[2] > 2 else '#28a745' %}
+                        <span class="badge-alert" data-color="{{ alert_color }}" style="color:white; padding:4px 10px; border-radius:12px; font-size:12px; font-weight:700;">
+                            {{ row[2] }}
+                        </span>
+                    </td>
+                    <td>{{ row[3] }}</td>
+                    <td>{{ row[4] }}</td>
+                    <td>
+                        {% set risk_color = '#dc3545' if row[5] > 50 else '#ff9800' if row[5] > 25 else '#28a745' %}
+                        {% set risk_bg = '#ffe5e5' if row[5] > 50 else '#fff3cd' if row[5] > 25 else '#e8f5e9' %}
+                        <span class="badge-risk" data-color="{{ risk_color }}" data-bg="{{ risk_bg }}" style="font-weight:700; font-size:16px; padding:6px 12px; border-radius:8px; display:inline-block;">
+                            {{ row[5] }}
+                        </span>
+                    </td>
+                    <td>
+                        <span style="font-size:12px; color:#666;">
+                            {{ row[6] if row[6] != 'None' else 'No issues' }}
+                        </span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </table>
+        </div>
+    </div>
+
+    <!-- RISK DISTRIBUTION CHART -->
+    {% if analytics|length > 0 %}
+    <div class="dashboard-card">
+        <h2><i class="fas fa-chart-pie"></i> Risk Distribution</h2>
+        <canvas id="riskChart" style="max-height:300px;"></canvas>
+    </div>
+    {% endif %}
+
+    <!-- ALERT SECTION -->
+    <div class="dashboard-card">
+        <h2><i class="fas fa-exclamation-triangle" style="color:#dc3545;"></i> Live Security Alerts</h2>
+        <p style="color:#666;">System detected suspicious user activities</p>
+
+        {% for a in alerts %}
+            <div class="alert-box" style="margin-top:15px;">
+                <div style="display:flex; align-items:start; gap:15px;">
+                    <div style="font-size:32px; color:#dc3545;">
+                        <i class="fas fa-exclamation-circle"></i>
+                    </div>
+                    <div style="flex:1;">
+                        <h3 style="margin:0 0 8px 0; color:#dc3545;">
+                            <i class="fas fa-user-shield"></i> Alert #{{ a[0] }}
+                        </h3>
+                        <p style="margin:5px 0;"><strong>User:</strong> {{ a[1] }}</p>
+                        <p style="margin:5px 0;"><strong>Issue:</strong> {{ a[2] }}</p>
+                        <p style="margin:5px 0;">
+                            <strong>Risk Score:</strong>
+                            {% set alert_bg = '#dc3545' if a[3] > 25 else '#ff9800' if a[3] > 15 else '#ffc107' %}
+                            <span class="badge-alert-score" data-bg="{{ alert_bg }}" style="color:white; padding:4px 10px; border-radius:6px; font-weight:700; margin-left:8px;">
+                                {{ a[3] }}
+                            </span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+
+        {% if alerts|length == 0 %}
+            <div class="alert-box safe" style="margin-top:15px;">
+                <div style="display:flex; align-items:center; gap:15px;">
+                    <div style="font-size:32px; color:#28a745;">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <div>
+                        <h3 style="margin:0; color:#28a745;">System Safe</h3>
+                        <p style="margin:5px 0;">No suspicious activity detected.</p>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+</div>
+
+{% if analytics|length > 0 %}
+<script type="application/json" id="analytics-data">{{ analytics|tojson }}</script>
+{% endif %}
+
+<script>
+function toggleDark() {
+    document.body.classList.toggle("dark");
+}
+
+// Set dynamic badge colors
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.badge-alert').forEach(function(el) {
+        el.style.background = el.dataset.color;
+    });
+    document.querySelectorAll('.badge-risk').forEach(function(el) {
+        el.style.color = el.dataset.color;
+        el.style.background = el.dataset.bg;
+    });
+    document.querySelectorAll('.badge-alert-score').forEach(function(el) {
+        el.style.background = el.dataset.bg;
+    });
+});
+
+// Risk Distribution Chart
+const analyticsScript = document.getElementById('analytics-data');
+if (analyticsScript) {
+    const ctx = document.getElementById('riskChart');
+    if (ctx) {
+        const analyticsData = JSON.parse(analyticsScript.textContent);
+        const lowRisk = analyticsData.filter(function(r) { return r[5] <= 25; }).length;
+        const mediumRisk = analyticsData.filter(function(r) { return r[5] > 25 && r[5] <= 50; }).length;
+        const highRisk = analyticsData.filter(function(r) { return r[5] > 50; }).length;
+        
+        new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Low Risk (0-25)', 'Medium Risk (26-50)', 'High Risk (50+)'],
+                datasets: [{
+                    data: [lowRisk, mediumRisk, highRisk],
+                    backgroundColor: [
+                        '#28a745',
+                        '#ff9800',
+                        '#dc3545'
+                    ],
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+    }
+}
+</script>
+
+</body>
+</html>
